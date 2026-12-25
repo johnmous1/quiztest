@@ -1,0 +1,414 @@
+
+<!DOCTYPE html>
+<html lang="el">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#172b4d">
+<title>Quiz Γνώσεων</title>
+
+<style>
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  padding: 25px 15px;
+  min-height: 100vh;
+  font-family: Arial, sans-serif;
+  background: linear-gradient(135deg,#141e30,#243b55);
+  color: #243b55;
+}
+
+.container {
+  max-width: 700px;
+  margin: 30px auto;
+  padding: 30px;
+  background: white;
+  border-radius: 20px;
+  box-shadow: 0 12px 40px rgba(0,0,0,.2);
+}
+
+.header {
+  text-align: center;
+  margin-bottom: 30px;
+}
+
+.header h1 {
+  font-size: 30px;
+  margin-bottom: 10px;
+}
+
+.header p {
+  color: #777;
+  line-height: 1.5;
+}
+
+.progress-info {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 10px;
+  font-size: 13px;
+  color: #777;
+}
+
+.progress {
+  height: 9px;
+  background: #e5e7eb;
+  border-radius: 20px;
+  overflow: hidden;
+  margin-bottom: 25px;
+}
+
+.progress-bar {
+  height: 100%;
+  width: 0%;
+  background: #3478f6;
+  transition: width .3s;
+}
+
+.question {
+  background: #f5f7fa;
+  padding: 20px;
+  margin-bottom: 18px;
+  border-radius: 13px;
+}
+
+.question h3 {
+  font-size: 17px;
+  line-height: 1.5;
+  margin-top: 0;
+}
+
+.option {
+  display: flex;
+  align-items: center;
+  padding: 14px;
+  margin-top: 10px;
+  background: white;
+  border: 2px solid #e1e5eb;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: .2s;
+}
+
+.option:hover {
+  border-color: #3478f6;
+}
+
+.option.selected {
+  border-color: #3478f6;
+  background: #edf4ff;
+}
+
+.option input {
+  margin-right: 12px;
+  accent-color: #3478f6;
+  width: 17px;
+  height: 17px;
+}
+
+button {
+  width: 100%;
+  padding: 16px;
+  border: none;
+  border-radius: 10px;
+  background: #3478f6;
+  color: white;
+  font-size: 17px;
+  font-weight: bold;
+  cursor: pointer;
+  margin-top: 15px;
+  transition: .2s;
+}
+
+button:hover {
+  background: #205ac5;
+}
+
+button:disabled {
+  opacity: .5;
+  cursor: not-allowed;
+}
+
+.result {
+  display: none;
+  text-align: center;
+  padding: 30px 20px;
+  background: #edf4ff;
+  border-radius: 15px;
+}
+
+.score {
+  font-size: 65px;
+  font-weight: bold;
+  color: #3478f6;
+  margin: 15px 0;
+}
+
+.result p {
+  line-height: 1.6;
+}
+
+@media(max-width:500px) {
+  .container {
+    padding: 20px;
+    margin: 10px auto;
+  }
+
+  .header h1 {
+    font-size: 24px;
+  }
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+  <div class="header">
+    <h1>📝 Quiz Γνώσεων</h1>
+    <p>
+      Απάντησε στις 10 ερωτήσεις και ανακάλυψε
+      πόσο καλά γνωρίζεις τις απαντήσεις!
+    </p>
+  </div>
+
+  <div id="quizArea">
+
+    <div class="progress-info">
+      <span>Η πρόοδός σου</span>
+      <span id="progressText">0 / 10</span>
+    </div>
+
+    <div class="progress">
+      <div class="progress-bar" id="progressBar"></div>
+    </div>
+
+    <div id="questions"></div>
+
+    <button id="submitButton" type="button">
+      Υποβολή Απαντήσεων
+    </button>
+
+  </div>
+
+  <div class="result" id="result">
+
+    <h2>🎉 Το αποτέλεσμα σου!</h2>
+
+    <div class="score" id="score"></div>
+
+    <h3 id="message"></h3>
+
+    <p id="percentage"></p>
+
+    <button id="restartButton" type="button">
+      🔄 Ξανά από την αρχή
+    </button>
+
+  </div>
+
+</div>
+
+<script>
+
+const quiz = [
+  {
+    question: "Ποια είναι η πρωτεύουσα της Ελλάδας;",
+    answers: ["Αθήνα", "Θεσσαλονίκη"],
+    correct: 0
+  },
+  {
+    question: "Πόσες ημέρες έχει μία εβδομάδα;",
+    answers: ["5", "7"],
+    correct: 1
+  },
+  {
+    question: "Ποιος πλανήτης είναι γνωστός ως Κόκκινος Πλανήτης;",
+    answers: ["Άρης", "Αφροδίτη"],
+    correct: 0
+  },
+  {
+    question: "Πόσο κάνει 5 + 5;",
+    answers: ["10", "15"],
+    correct: 0
+  },
+  {
+    question: "Ποιο ζώο λέγεται βασιλιάς της ζούγκλας;",
+    answers: ["Τίγρης", "Λιοντάρι"],
+    correct: 1
+  },
+  {
+    question: "Ποια είναι η μεγαλύτερη ήπειρος;",
+    answers: ["Ασία", "Ευρώπη"],
+    correct: 0
+  },
+  {
+    question: "Ποιο χρώμα προκύπτει από μπλε και κίτρινο;",
+    answers: ["Πράσινο", "Μωβ"],
+    correct: 0
+  },
+  {
+    question: "Πόσους μήνες έχει ένας χρόνος;",
+    answers: ["10", "12"],
+    correct: 1
+  },
+  {
+    question: "Ποιο είναι το μεγαλύτερο ζώο στον κόσμο;",
+    answers: ["Μπλε φάλαινα", "Ελέφαντας"],
+    correct: 0
+  },
+  {
+    question: "Με ποια όργανα αναπνέουμε;",
+    answers: ["Καρδιά", "Πνεύμονες"],
+    correct: 1
+  }
+];
+
+const questionsDiv = document.getElementById("questions");
+const progressBar = document.getElementById("progressBar");
+const progressText = document.getElementById("progressText");
+
+function loadQuiz() {
+
+  questionsDiv.innerHTML = "";
+
+  quiz.forEach((q, index) => {
+
+    const questionDiv = document.createElement("div");
+    questionDiv.className = "question";
+
+    const title = document.createElement("h3");
+    title.textContent = (index + 1) + ". " + q.question;
+
+    questionDiv.appendChild(title);
+
+    q.answers.forEach((answer, answerIndex) => {
+
+      const label = document.createElement("label");
+      label.className = "option";
+
+      const input = document.createElement("input");
+      input.type = "radio";
+      input.name = "question" + index;
+      input.value = answerIndex;
+
+      input.addEventListener("change", () => {
+        questionDiv.querySelectorAll(".option")
+          .forEach(option => option.classList.remove("selected"));
+
+        label.classList.add("selected");
+        updateProgress();
+      });
+
+      const text = document.createElement("span");
+      text.textContent = answer;
+
+      label.appendChild(input);
+      label.appendChild(text);
+
+      questionDiv.appendChild(label);
+
+    });
+
+    questionsDiv.appendChild(questionDiv);
+
+  });
+
+}
+
+function updateProgress() {
+
+  let answered = 0;
+
+  quiz.forEach((q, index) => {
+
+    if (document.querySelector(
+      'input[name="question' + index + '"]:checked'
+    )) {
+      answered++;
+    }
+
+  });
+
+  progressBar.style.width = (answered * 10) + "%";
+  progressText.textContent = answered + " / 10";
+
+}
+
+document.getElementById("submitButton")
+.addEventListener("click", function() {
+
+  let score = 0;
+  let unanswered = 0;
+
+  quiz.forEach((q, index) => {
+
+    const selected = document.querySelector(
+      'input[name="question' + index + '"]:checked'
+    );
+
+    if (!selected) {
+      unanswered++;
+    } else if (Number(selected.value) === q.correct) {
+      score++;
+    }
+
+  });
+
+  if (unanswered > 0) {
+    alert("Παρακαλώ απάντησε σε όλες τις ερωτήσεις!");
+    return;
+  }
+
+  document.getElementById("quizArea").style.display = "none";
+
+  const result = document.getElementById("result");
+  result.style.display = "block";
+
+  document.getElementById("score").textContent =
+    score + " / 10";
+
+  document.getElementById("percentage").textContent =
+    "Ποσοστό επιτυχίας: " + (score * 10) + "%";
+
+  let message;
+
+  if (score === 10) {
+    message = "🏆 Τέλεια! Απάντησες σωστά σε όλες!";
+  } else if (score >= 8) {
+    message = "👏 Εξαιρετική προσπάθεια!";
+  } else if (score >= 5) {
+    message = "👍 Πολύ καλή προσπάθεια!";
+  } else {
+    message = "💪 Συνέχισε την προσπάθεια!";
+  }
+
+  document.getElementById("message").textContent = message;
+
+  window.scrollTo({top: 0, behavior: "smooth"});
+
+});
+
+document.getElementById("restartButton")
+.addEventListener("click", function() {
+
+  document.getElementById("result").style.display = "none";
+  document.getElementById("quizArea").style.display = "block";
+
+  loadQuiz();
+  updateProgress();
+
+  window.scrollTo({top: 0, behavior: "smooth"});
+
+});
+
+loadQuiz();
+
+</script>
+
+</body>
+</html>
